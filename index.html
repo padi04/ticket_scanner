@@ -44,17 +44,17 @@ async function onScan(token) {
     });
     const d = await r.json();
     if (d.status === 'OK') {
-      show('ok', '✓ LET THEM IN');
+      show('ok', '✓ OK');
       if (navigator.vibrate) navigator.vibrate(120);
     } else if (d.status === 'ALREADY_USED') {
-      show('used', '⚠ ALREADY USED', 'Scanned ' + new Date(d.usedAt).toLocaleTimeString());
+      show('used', '⚠ YA ESCANEADO', 'Scanned ' + new Date(d.usedAt).toLocaleTimeString());
       if (navigator.vibrate) navigator.vibrate([80, 60, 80, 60, 80]);
     } else {
       show('bad', '✕ NOT VALID');
       if (navigator.vibrate) navigator.vibrate([200, 80, 200]);
     }
   } catch (e) {
-    show('bad', 'CONNECTION FAILED', 'Check the ticket manually');
+    show('bad', 'ERROR DE CONEXION', 'Usar lista');
   }
   setTimeout(() => { busy = false; }, 1200);
 }
