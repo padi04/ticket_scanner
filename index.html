@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check-in</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #111; color: #fff; }
+  #reader { width: 100%; }
+  #status { padding: 2rem 1rem; text-align: center; font-size: 1.6rem; font-weight: 600; }
+  #detail { font-size: 1rem; font-weight: 400; opacity: .8; margin-top: .5rem; }
+  .ok { background: #127a33; } .used { background: #b8730a; }
+  .bad { background: #a11212; } .idle { background: #222; }
+</style>
+</head>
+<body>
+<div id="reader"></div>
+<div id="status" class="idle">Ready — point at a ticket</div>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+<script>
+const ENDPOINT = 'https://ebook.vickymalamadre.com/_functions/redeem';
+const STAFF_KEY = 'paste-a-long-random-string-here';   // must match the backend
+
+const statusEl = document.getElementById('status');
+let busy = false, last = '', lastTime = 0;
+
+function show(cls, text, detail) {
+  statusEl.className = cls;
+  statusEl.innerHTML = text + (detail ? '<div id="detail">' + detail + '</div>' : '');
+}
+
+async function onScan(token) {
+  const now = Date.now();
+  if (busy || (token === last && now - lastTime < 4000)) return;
+  busy = true; last = token; lastTime = now;
+  show('idle', 'Checking…');
+
+  try {
+    const r = await fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, staffKey: STAFF_KEY })
+    });
+    const d = await r.json();
+    if (d.status === 'OK') {
+      show('ok', '✓ LET THEM IN');
+      if (navigator.vibrate) navigator.vibrate(120);
+    } else if (d.status === 'ALREADY_USED') {
+      show('used', '⚠ ALREADY USED', 'Scanned ' + new Date(d.usedAt).toLocaleTimeString());
+      if (navigator.vibrate) navigator.vibrate([80, 60, 80, 60, 80]);
+    } else {
+      show('bad', '✕ NOT VALID');
+      if (navigator.vibrate) navigator.vibrate([200, 80, 200]);
+    }
+  } catch (e) {
+    show('bad', 'CONNECTION FAILED', 'Check the ticket manually');
+  }
+  setTimeout(() => { busy = false; }, 1200);
+}
+
+new Html5Qrcode('reader').start(
+  { facingMode: 'environment' },
+  { fps: 10, qrbox: { width: 250, height: 250 } },
+  onScan
+);
+</script>
+</body>
+</html>
